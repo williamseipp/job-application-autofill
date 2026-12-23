@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name Job application autofill
 // @namespace williamseipp.job-application-autofill
-// @version 0.1.0
-// @description Fill empty applicant name fields with William Seipp.
+// @version 0.2.0
+// @description Fill empty applicant name fields and configured profile and project links.
 // @downloadURL https://raw.githubusercontent.com/williamseipp/job-application-autofill/main/autofill.user.js
 // @match https://*.greenhouse.io/*
 // @match https://apply.workable.com/*
@@ -12,7 +12,12 @@
 // @match https://*.smartrecruiters.com/*
 // @match https://*.icims.com/*
 // @match https://*.pinpointhq.com/*
-// @grant none
+// @match https://www.tek4real.com/careers/*
+// @match https://rezifi.com/careers/*
+// @match https://jobs.gem.com/*/*
+// @grant GM_getValue
+// @grant GM_setValue
+// @grant GM_registerMenuCommand
 // @run-at document-idle
 // ==/UserScript==
 
@@ -20,6 +25,28 @@
   'use strict';
 
   const profile = { first: 'William', last: 'Seipp', full: 'William Seipp' };
+  const linkNames = { linkedin: 'LinkedIn profile', github: 'GitHub profile', project: 'Project' };
+  const links = GM_getValue('links', {});
+  GM_registerMenuCommand('Edit application links', () => {
+    const next = {};
+    for (const [key, name] of Object.entries(linkNames)) {
+      const answer = prompt(name + ' URL (blank to skip, reload to apply)', links[key] || '');
+      if (answer === null) return;
+      const value = answer.trim();
+      if (!value) continue;
+      let url;
+      try { url = new URL(value); } catch { /* Report invalid URLs below. */ }
+      if (url?.protocol !== 'https:' || url.username || url.password ||
+          (key === 'github' && !/^https:\/\/(www\.)?github\.com\/[\w-]+\/?$/i.test(value)) ||
+          (key === 'linkedin' && !/^https:\/\/([a-z]+\.)?linkedin\.com\/in\/[^/?#]+\/?/i.test(value))) {
+        alert('Invalid HTTPS URL for ' + name + '. Nothing saved.');
+        return;
+      }
+      next[key] = value;
+    }
+    GM_setValue('links', next);
+  });
+
   const touched = new WeakSet();
   const normalize = value => value.replace(/([a-z])([A-Z])/g, '$1 $2')
     .toLowerCase().replace(/[^a-z]+/g, ' ').trim();
@@ -29,14 +56,47 @@
     full: ['name', 'full name', 'fullname', 'your name', 'legal name', 'applicant name'],
   };
 
+  function linkKey(text) {
+    const label = text.replace(/\blinked in\b/g, 'linkedin').replace(/\bgit hub\b/g, 'github')
+      .replace(/^(optional|required) /, '').replace(/ (optional|required)$/, '')
+      .replace(/^(please )?(provide|share|enter|leave|paste) /, '')
+      .replace(/^(a )?(link|url) to /, '').replace(/^your /, '')
+      .replace(/ if (you have one|available)$/, '');
+    if (/^(link|url) to (your )?project$/.test(text)) return 'project';
+    const match = /^(linkedin|github)( profile)?( link| url)?$/.exec(label);
+    if (match) return match[1];
+    return /^project (link|url)$/.test(label) ? 'project' : null;
+  }
+
   function classify(input) {
     // Never guess when a field mentions somebody else or a different kind of name.
     const labels = [...input.labels || []].map(label => label.textContent);
+    // Gem renders the caption outside the input wrapper without a label association.
+    if (location.hostname === 'jobs.gem.com' && !labels.length) {
+      for (let node = input.parentElement; node && node !== document.body; node = node.parentElement) {
+        if (node.querySelectorAll('input,select,textarea').length !== 1) break;
+        if (node.innerText.trim()) {
+          labels.push(node.innerText);
+          break;
+        }
+      }
+    }
     const ariaLabels = (input.getAttribute('aria-labelledby') || '').split(/\s+/)
       .map(id => document.getElementById(id)?.textContent || '');
     const signals = [input.name, input.id, input.placeholder,
       input.getAttribute('aria-label') || '', ...labels, ...ariaLabels].map(normalize);
     if (signals.some(text => /\b(company|employer|reference|referee|manager|school|emergency|preferred|middle|username)\b/.test(text))) return null;
+    const prompts = [...labels, ...ariaLabels, input.getAttribute('aria-label') || '']
+      .map(normalize).filter(Boolean);
+    const keys = new Set(signals.map(linkKey).filter(Boolean));
+    if (keys.size) {
+      const [key] = keys;
+      // A generic ID or example placeholder must never override a mixed question.
+      if (signals.some(text => /\b(portfolio|repository|repo|handle|username|website)\b/.test(text))) return null;
+      if (keys.size !== 1 || prompts.some(text => linkKey(text) !== key)) return null;
+      return key;
+    }
+    if (input.type === 'url' || signals.some(text => /\b(linked ?in|git ?hub|portfolio|project|website|url)\b/.test(text))) return null;
     const autocomplete = input.autocomplete.trim().split(/\s+/).at(-1);
     const standard = { 'given-name': 'first', 'family-name': 'last', name: 'full' };
     if (standard[autocomplete]) return standard[autocomplete];
@@ -47,14 +107,15 @@
 
   function fill() {
     for (const input of document.querySelectorAll('input')) {
-      if (!['text', ''].includes(input.type) || input.disabled || input.readOnly ||
+      if (!['text', 'url'].includes(input.type) || input.disabled || input.readOnly ||
           input.value || touched.has(input) || input === document.activeElement ||
           !input.getClientRects().length || getComputedStyle(input).visibility !== 'visible') continue;
       const key = classify(input);
-      if (!key) continue;
+      const value = Object.hasOwn(linkNames, key) ? links[key] : profile[key];
+      if (!value) continue;
       touched.add(input);
       // Use the native setter so controlled React inputs see the subsequent event.
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, profile[key]);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }

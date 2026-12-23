@@ -1,4 +1,4 @@
-"""Exercise the real userscript in Firefox against name-field fixtures."""
+"""Exercise the real userscript in Firefox against application fixtures."""
 from pathlib import Path
 import json
 import subprocess
@@ -22,20 +22,59 @@ with tempfile.TemporaryDirectory() as folder:
 <label>Email<input type="email"></label>
 <label>First name<input style="display:none"></label>
 <script>
+const links = {linkedin:'https://www.linkedin.com/in/example',github:'https://github.com/example',project:'https://example.org/demo'};
+const GM_getValue = () => links;
+let edit, saved;
+const GM_registerMenuCommand = (_, callback) => edit = callback;
+const GM_setValue = (_, value) => saved = value;
+const cases = [
+ ['Linkedin Profile','type=url','linkedin'],
+ ['LinkedIn URL ','','linkedin'],
+ ['LinkedIn (optional)','type=url','linkedin'],
+ ['Please provide a link to your LinkedIn profile:','','linkedin'],
+ ['Please provide a link to your LinkedIn profile, if available:','','linkedin'],
+ ['Please leave your GitHub or portfolio link if you have one:',''],
+ ['Please leave your GitHub link if you have one:','','github'],
+ ['GitHub','','github'],
+ ['Project URL *','type=url','project'],
+ ['','aria-label="Link to your project URL"','project'],
+ ['LinkedIn, GitHub or portfolio','name=github'],
+ ['Optional GitHub, Project, or other links','placeholder=LinkedIn'],
+ ['Portfolio','id=project_url'],
+ ['Website','type=url'],
+ ['GitHub username','name=github'],
+ ['GitHub repository URL','name=github'],
+ ['LinkedIn','id=github'],
+ ['GitHub','value=Keep',null,'Keep'],
+ ['Link to your project','','project'],
+ ['GitHub','disabled'],
+ ['Project URL','readonly'],
+ ['GitHub','type=hidden'],
+];
+for (const [label,attrs] of cases) document.body.insertAdjacentHTML('beforeend', '<label>'+label+'<input '+attrs+'></label>');
 let events = 0;
 document.addEventListener('input', () => events++);
 document.addEventListener('change', () => events++);
-''' + script + '''
+''' + script.replace("location.hostname === 'jobs.gem.com'", "true") + '''
 const inputs = [...document.querySelectorAll('input')];
 const expected = ['William','Seipp','William Seipp','Keep','','','','','','',''];
 const results = expected.map((v,i) => ["field " + i, inputs[i].value === v]);
-results.push(['input/change events', events === 6]);
+results.push(['input/change events', events === 6 + 2*cases.filter(c=>c[2]).length]);
+cases.forEach(([label,attrs,key,initial],i)=>results.push([label+' '+attrs,inputs[expected.length+i].value === (initial || links[key] || '')]));
+window.prompt = () => '';
+edit();
+results.push(['clear saved links',JSON.stringify(saved)==='{}']);
+document.body.insertAdjacentHTML('beforeend','<div>LinkedIn URL<div><div><input id="gem"></div></div></div><div>GitHub<input id="ambiguous"><input></div>');
 inputs[0].value = '';
+inputs[expected.length].value = '';
 const late = document.createElement('input');
 late.setAttribute('aria-label','Full name'); document.body.append(late);
 setTimeout(() => {
+ results.push(['Gem caption', document.getElementById('gem').value === links.linkedin]);
+ results.push(['shared caption', document.getElementById('ambiguous').value === '']);
  results.push(['late field', late.value === 'William Seipp']);
  results.push(['cleared field stays empty', inputs[0].value === '']);
+ results.push(['cleared URL stays empty', inputs[expected.length].value === '']);
  const text = results.map(([label,ok]) => label + ': ' + (ok?'PASS':'FAIL')).join('\\n');
  document.body.innerHTML = '<h1>Fixture results</h1><pre>' + text + '</pre>';
  // Headless Firefox has no DOM dump; send the verdict to a local receiver.
