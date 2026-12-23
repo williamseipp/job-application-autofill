@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as folder:
 const links = {linkedin:'https://www.linkedin.com/in/william-seipp-8250b196/',github:'https://github.com/williamseipp',project:'https://latticeplatform.io/'};
 const GM_getValue = () => ({});
 let edit, saved;
-const GM_registerMenuCommand = (_, callback) => edit = callback;
+const GM_registerMenuCommand = (name, callback) => { if (name === 'Edit application links') edit = callback; };
 const GM_setValue = (_, value) => saved = value;
 const cases = [
  ['Linkedin Profile','type=url','linkedin'],
