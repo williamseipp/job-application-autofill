@@ -64,7 +64,7 @@
       .replace(/^(please )?(provide|share|enter|leave|paste) /, '')
       .replace(/^(a )?(link|url) to /, '').replace(/^your /, '')
       .replace(/ if (you have one|available)$/, '');
-    if (/^(personal )?website( url| link)?$/.test(label)) return 'github';
+    if (/^(personal )?website( url| link)?$/.test(label)) return 'project';
     if (/^(link|url) to (your )?project$/.test(text)) return 'project';
     const match = /^(linkedin|github)( profile)?( link| url)?$/.exec(label);
     if (match) return match[1];

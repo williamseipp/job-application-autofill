@@ -4,7 +4,7 @@
 
 First phone test: open the install link in Firefox and confirm Install. If Firefox displays source instead, copy the link into Violentmonkey's dashboard → + → Install from URL. Reload an application page after installation.
 
-Version 0.3.0 fills William Seipp and the LinkedIn, GitHub and Lattice project links supplied in chat and verified against his résumé. Personal Website and Website fields use the GitHub profile, as requested. Portfolio and mixed link prompts remain manual. No setup menu is required. Saved link overrides from 0.2.0 take precedence. The optional Edit application links menu still supports overrides, with a blank value disabling that link.
+Version 0.3.0 fills William Seipp and the LinkedIn, GitHub and Lattice project links supplied in chat and verified against his résumé. Personal Website, Website and Project URL fields use https://latticeplatform.io/. GitHub fields use the GitHub profile. Portfolio and mixed link prompts remain manual. No setup menu is required. Saved link overrides from 0.2.0 take precedence. The optional Edit application links menu still supports overrides, with a blank value disabling that link.
 
 Native select boxes with explicit U.S. work eligibility questions receive Yes. Explicit visa sponsorship questions receive No, based on William's statement of U.S. citizenship. Custom dropdowns, radio buttons, other countries, clearance, mixed questions and paragraph answers remain manual. Existing values and user edits are preserved. Nothing submits automatically. The public script contains these application defaults. Keep additional private details and credentials outside Git.
 
