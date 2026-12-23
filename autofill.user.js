@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Job application autofill
 // @namespace williamseipp.job-application-autofill
-// @version 0.2.0
+// @version 0.3.0
 // @description Fill empty applicant name fields and configured profile and project links.
 // @downloadURL https://raw.githubusercontent.com/williamseipp/job-application-autofill/main/autofill.user.js
 // @match https://*.greenhouse.io/*
@@ -26,14 +26,16 @@
 
   const profile = { first: 'William', last: 'Seipp', full: 'William Seipp' };
   const linkNames = { linkedin: 'LinkedIn profile', github: 'GitHub profile', project: 'Project' };
-  const links = GM_getValue('links', {});
+  const links = { linkedin: 'https://www.linkedin.com/in/william-seipp-8250b196/',
+    github: 'https://github.com/williamseipp', project: 'https://latticeplatform.io/',
+    ...GM_getValue('links', {}) };
   GM_registerMenuCommand('Edit application links', () => {
     const next = {};
     for (const [key, name] of Object.entries(linkNames)) {
       const answer = prompt(name + ' URL (blank to skip, reload to apply)', links[key] || '');
       if (answer === null) return;
       const value = answer.trim();
-      if (!value) continue;
+      if (!value) { next[key] = ''; continue; }
       let url;
       try { url = new URL(value); } catch { /* Report invalid URLs below. */ }
       if (url?.protocol !== 'https:' || url.username || url.password ||
@@ -119,11 +121,46 @@
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    fillAuthorization();
+  }
+
+  function authorizationAnswer(element) {
+    const texts = [...element.labels || []].map(label => {
+      const copy = label.cloneNode(true);
+      copy.querySelectorAll('select,input,textarea').forEach(control => control.remove());
+      return copy.textContent;
+    });
+    texts.push(element.getAttribute('aria-label') || '');
+    texts.push(...(element.getAttribute('aria-labelledby') || '').split(/\s+/)
+      .map(id => document.getElementById(id)?.textContent || ''));
+    const answers = texts.map(normalize).filter(Boolean).map(text => {
+      text = text.replace(/ (required|optional)$/, '');
+      if (/^are you (legally )?(authorized|eligible) to work in (the )?(united states( of america)?|u s|usa)$/.test(text)) return 'yes';
+      if (/^will you (now or in the future |now or in future |now or at any time in the future )?require (visa |employment visa |immigration )?sponsorship( (for employment|to work)( in (the )?(united states|u s|usa))?)?$/.test(text)) return 'no';
+      return null;
+    });
+    return answers.length && answers.every(value => value && value === answers[0]) ? answers[0] : null;
+  }
+
+  function fillAuthorization() {
+    for (const select of document.querySelectorAll('select')) {
+      if (select.disabled || select.multiple || select.value || touched.has(select) ||
+          select === document.activeElement || !select.getClientRects().length ||
+          getComputedStyle(select).visibility !== 'visible') continue;
+      const answer = authorizationAnswer(select);
+      if (!answer) continue;
+      const options = [...select.options].filter(option => !option.disabled && normalize(option.textContent) === answer);
+      if (options.length !== 1) continue;
+      touched.add(select);
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, options[0].value);
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   }
 
   // Once the user edits a field, leave it alone even if they clear it.
   document.addEventListener('input', event => {
-    if (event.isTrusted && event.target instanceof HTMLInputElement) touched.add(event.target);
+    if (event.isTrusted && (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) touched.add(event.target);
   }, true);
   let pending = false;
   const observer = new MutationObserver(() => {

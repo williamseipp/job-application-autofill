@@ -22,8 +22,8 @@ with tempfile.TemporaryDirectory() as folder:
 <label>Email<input type="email"></label>
 <label>First name<input style="display:none"></label>
 <script>
-const links = {linkedin:'https://www.linkedin.com/in/example',github:'https://github.com/example',project:'https://example.org/demo'};
-const GM_getValue = () => links;
+const links = {linkedin:'https://www.linkedin.com/in/william-seipp-8250b196/',github:'https://github.com/williamseipp',project:'https://latticeplatform.io/'};
+const GM_getValue = () => ({});
 let edit, saved;
 const GM_registerMenuCommand = (_, callback) => edit = callback;
 const GM_setValue = (_, value) => saved = value;
@@ -52,6 +52,17 @@ const cases = [
  ['GitHub','type=hidden'],
 ];
 for (const [label,attrs] of cases) document.body.insertAdjacentHTML('beforeend', '<label>'+label+'<input '+attrs+'></label>');
+const questions = [
+ ['Are you legally authorized to work in the United States?','Y'],
+ ['Will you now, or in the future, require visa sponsorship?','N'],
+ ['Are you eligible to work in the U.S.?','Y'],
+ ['Are you authorized to work in Canada?',''],
+ ['Will you require security clearance?',''],
+ ['Will you NOT require visa sponsorship?',''],
+ ['Are you authorized to work in the United States and Canada?',''],
+ ['Are you legally authorized to work in the United States?','N','N'],
+];
+for (const [question,,initial] of questions) document.body.insertAdjacentHTML('beforeend', '<label>'+question+'<select><option value="">Select...</option><option value="Y">Yes</option><option value="N" '+(initial?'selected':'')+'>No</option></select></label>');
 let events = 0;
 document.addEventListener('input', () => events++);
 document.addEventListener('change', () => events++);
@@ -59,11 +70,14 @@ document.addEventListener('change', () => events++);
 const inputs = [...document.querySelectorAll('input')];
 const expected = ['William','Seipp','William Seipp','Keep','','','','','','',''];
 const results = expected.map((v,i) => ["field " + i, inputs[i].value === v]);
-results.push(['input/change events', events === 6 + 2*cases.filter(c=>c[2]).length]);
+results.push(['input/change events', events === 6 + 2*cases.filter(c=>c[2]).length + 6]);
+const selects = [...document.querySelectorAll('select')];
+questions.forEach(([question,expected],i)=>results.push([question+' '+i,selects[i].value === expected]));
+selects[0].value = '';
 cases.forEach(([label,attrs,key,initial],i)=>results.push([label+' '+attrs,inputs[expected.length+i].value === (initial || links[key] || '')]));
 window.prompt = () => '';
 edit();
-results.push(['clear saved links',JSON.stringify(saved)==='{}']);
+results.push(['clear saved links',Object.keys(saved).length === 3 && Object.values(saved).every(v=>v==='')]);
 document.body.insertAdjacentHTML('beforeend','<div>LinkedIn URL<div><div><input id="gem"></div></div></div><div>GitHub<input id="ambiguous"><input></div>');
 inputs[0].value = '';
 inputs[expected.length].value = '';
@@ -75,6 +89,7 @@ setTimeout(() => {
  results.push(['late field', late.value === 'William Seipp']);
  results.push(['cleared field stays empty', inputs[0].value === '']);
  results.push(['cleared URL stays empty', inputs[expected.length].value === '']);
+ results.push(['cleared authorization stays empty', selects[0].value === '']);
  const text = results.map(([label,ok]) => label + ': ' + (ok?'PASS':'FAIL')).join('\\n');
  document.body.innerHTML = '<h1>Fixture results</h1><pre>' + text + '</pre>';
  // Headless Firefox has no DOM dump; send the verdict to a local receiver.

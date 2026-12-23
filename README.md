@@ -4,9 +4,9 @@
 
 First phone test: open the install link in Firefox and confirm Install. If Firefox displays source instead, copy the link into Violentmonkey's dashboard → + → Install from URL. Reload an application page after installation.
 
-Version 0.2.0 (local) fills empty first, last and full name inputs with **William Seipp**, including fields added after initial page load. It preserves existing values and user edits. It dispatches input/change events for site validation, and never submits forms. Sites can read filled values immediately. William's name is public in this initial version with his authorization; keep other personal information and credentials outside Git.
+Version 0.3.0 fills William Seipp and the LinkedIn, GitHub and Lattice project links supplied in chat and verified against his résumé. No setup menu is required. Saved link overrides from 0.2.0 take precedence. The optional Edit application links menu still supports overrides, with a blank value disabling that link.
 
-On an enabled application page, use Violentmonkey → Edit application links. Enter your HTTPS LinkedIn profile, GitHub profile and project URL, leaving any blank to skip or clear. Cancel discards the whole edit. Reload for changes to take effect. Links stay in userscript storage until filled. Use only public URLs without secrets. Mixed requests, generic websites, portfolios and text areas stay manual.
+Native select boxes with explicit U.S. work eligibility questions receive Yes. Explicit visa sponsorship questions receive No, based on William's statement of U.S. citizenship. Custom dropdowns, radio buttons, other countries, clearance, mixed questions and paragraph answers remain manual. Existing values and user edits are preserved. Nothing submits automatically. The public script contains these application defaults. Keep additional private details and credentials outside Git.
 
 Enabled hosts: Greenhouse, Workable, Ashby, Lever, Workday (`myworkdayjobs.com`), SmartRecruiters, iCIMS Pinpoint, Gem, and the Tek4Real and Rezifi careers paths. These are candidate hosts, not a guarantee that every form works. Custom company domains and shadow DOM need future iteration. Embedded supported frames can run the script too.
 
@@ -16,6 +16,6 @@ Edit `autofill.user.js`, increase `@version`, and publish to `main`. Keep the fi
 
 ## Status and next step
 
-Run `python3 check.py` and `node --check autofill.user.js`. The Firefox fixtures simulate Violentmonkey storage and Gem captions. The December review found distinct LinkedIn and GitHub prompts on Bask Health forms. Project URL matching has fixture coverage only.
+Run `python3 check.py` and `node --check autofill.user.js`. Firefox fixtures cover the default links, authorization selects, excluded questions, existing answers and cleared fields. Mobile and real-site select behavior remain unverified.
 
-Next, after approval to publish 0.2.0, test the update on Android Firefox. Disable the older Job Fill prototype, configure links and reload a Bask application. Check the mixed GitHub or portfolio prompt stays blank. No live submission.
+Next, confirm the personal website URL and decide what to use for generic Website or Portfolio fields. Version 0.3.0 is committed locally pending publication. After publication, check updates on Android and review a live form without submitting.
