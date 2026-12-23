@@ -65,6 +65,21 @@ const questions = [
  ['Are you legally authorized to work in the United States?','N','N'],
 ];
 for (const [question,,initial] of questions) document.body.insertAdjacentHTML('beforeend', '<label>'+question+'<select><option value="">Select...</option><option value="Y">Yes</option><option value="N" '+(initial?'selected':'')+'>No</option></select></label>');
+const salaryCases = [
+ ['Expected Salary','required',true],
+ ['What are your salary expectations?','aria-required="true"',true],
+ ['What is your desired salary range?','',false],
+ ['Expected Salary','required type=number',false],
+ ['Expected Salary','required inputmode=decimal',false],
+ ['Expected Salary','required pattern="[0-9]+"',false],
+ ['Expected Salary','required maxlength=20',false],
+ ['Minimum acceptable salary','required',false],
+ ['Expected hourly pay','required',false],
+ ['Expected Salary','required value=Keep',false,'Keep'],
+ ['Expected Salary','required role=combobox',false],
+];
+for (const [label,attrs] of salaryCases) document.body.insertAdjacentHTML('beforeend','<label>'+label+'<input '+attrs+'></label>');
+document.body.insertAdjacentHTML('beforeend','<label>Salary expectations<textarea required id="salary-text"></textarea></label>');
 let events = 0;
 document.addEventListener('input', () => events++);
 document.addEventListener('change', () => events++);
@@ -72,7 +87,11 @@ document.addEventListener('change', () => events++);
 const inputs = [...document.querySelectorAll('input')];
 const expected = ['William','Seipp','William Seipp','Keep','','','','','','',''];
 const results = expected.map((v,i) => ["field " + i, inputs[i].value === v]);
-results.push(['input/change events', events === 6 + 2*cases.filter(c=>c[2]).length + 6]);
+results.push(['input/change events', events === 6 + 2*cases.filter(c=>c[2]).length + 12]);
+const salaryAnswer = 'Open to compensation within the posted range, depending on responsibilities and the overall package.';
+salaryCases.forEach(([label,,fills,initial],i)=>results.push([label+' salary '+i,inputs[11+cases.length+i].value === (initial || (fills?salaryAnswer:''))]));
+results.push(['salary textarea',document.getElementById('salary-text').value === salaryAnswer]);
+inputs[11+cases.length].value = '';
 const selects = [...document.querySelectorAll('select')];
 questions.forEach(([question,expected],i)=>results.push([question+' '+i,selects[i].value === expected]));
 selects[0].value = '';
@@ -92,6 +111,7 @@ setTimeout(() => {
  results.push(['cleared field stays empty', inputs[0].value === '']);
  results.push(['cleared URL stays empty', inputs[expected.length].value === '']);
  results.push(['cleared authorization stays empty', selects[0].value === '']);
+ results.push(['cleared salary stays empty', inputs[11+cases.length].value === '']);
  const text = results.map(([label,ok]) => label + ': ' + (ok?'PASS':'FAIL')).join('\\n');
  document.body.innerHTML = '<h1>Fixture results</h1><pre>' + text + '</pre>';
  // Headless Firefox has no DOM dump; send the verdict to a local receiver.

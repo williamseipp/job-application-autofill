@@ -123,9 +123,10 @@
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
     fillAuthorization();
+    fillSalary();
   }
 
-  function authorizationAnswer(element) {
+  function questionTexts(element) {
     const texts = [...element.labels || []].map(label => {
       const copy = label.cloneNode(true);
       copy.querySelectorAll('select,input,textarea').forEach(control => control.remove());
@@ -134,7 +135,35 @@
     texts.push(element.getAttribute('aria-label') || '');
     texts.push(...(element.getAttribute('aria-labelledby') || '').split(/\s+/)
       .map(id => document.getElementById(id)?.textContent || ''));
-    const answers = texts.map(normalize).filter(Boolean).map(text => {
+    return texts.map(normalize).filter(Boolean);
+  }
+
+  function fillSalary() {
+    const answer = 'Open to compensation within the posted range, depending on responsibilities and the overall package.';
+    const questions = new Set(['salary expectations', 'expected salary', 'desired salary',
+      'what are your salary expectations', 'what is your desired salary range',
+      'please indicate your target salary range for this position',
+      'what is your yearly compensation expectation',
+      'what are your salary expectations please include the amount and currency']);
+    for (const field of document.querySelectorAll('input[type="text"],input:not([type]),textarea')) {
+      if (!(field.required || field.getAttribute('aria-required') === 'true') || field.disabled || field.readOnly ||
+          field.value || touched.has(field) || field === document.activeElement ||
+          field.closest('[role="combobox"],[hidden],[inert]') || field.getAttribute('role') === 'combobox' ||
+          field.hasAttribute('pattern') || ['numeric','decimal'].includes(field.inputMode) ||
+          (field.maxLength >= 0 && field.maxLength < answer.length) ||
+          !field.getClientRects().length || getComputedStyle(field).visibility !== 'visible') continue;
+      const texts = questionTexts(field).map(text => text.replace(/ (required|optional)$/, ''));
+      if (!texts.length || !texts.every(text => questions.has(text))) continue;
+      touched.add(field);
+      const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(prototype, 'value').set.call(field, answer);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function authorizationAnswer(element) {
+    const answers = questionTexts(element).map(text => {
       text = text.replace(/ (required|optional)$/, '');
       if (/^are you (legally )?(authorized|eligible) to work in (the )?(united states( of america)?|u s|usa)$/.test(text)) return 'yes';
       if (/^will you (now or in the future |now or in future |now or at any time in the future )?require (visa |employment visa |immigration )?sponsorship( (for employment|to work)( in (the )?(united states|u s|usa))?)?$/.test(text)) return 'no';
@@ -161,7 +190,7 @@
 
   // Once the user edits a field, leave it alone even if they clear it.
   document.addEventListener('input', event => {
-    if (event.isTrusted && (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) touched.add(event.target);
+    if (event.isTrusted && (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement)) touched.add(event.target);
   }, true);
   let pending = false;
   const observer = new MutationObserver(() => {
@@ -170,6 +199,6 @@
     setTimeout(() => { pending = false; fill(); }, 150);
   });
   observer.observe(document.documentElement, { childList: true, subtree: true,
-    attributes: true, attributeFilter: ['style', 'class', 'hidden', 'disabled', 'readonly'] });
+    attributes: true, attributeFilter: ['style', 'class', 'hidden', 'disabled', 'readonly', 'required', 'aria-required'] });
   fill();
 })();

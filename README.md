@@ -18,6 +18,10 @@ Edit `autofill.user.js`, increase `@version`, and publish to `main`. Keep the fi
 
 Run `python3 check.py` and `node --check autofill.user.js`. Firefox fixtures cover the default links, authorization selects, excluded questions, existing answers and cleared fields. Mobile and real-site select behavior remain unverified.
 
+Required free-text salary expectation fields receive the approved response: “Open to compensation within the posted range, depending on responsibilities and the overall package.” Optional, numeric, hourly and minimum salary questions remain manual. Numeric input modes, patterns, short limits and comboboxes are excluded.
+
+Education mapping is pending clarification of the 2009 credential. The résumé lists Bellingham Technical College, Associate of Applied Science, Computer Networking. The user tentatively recalls 2014 completion. Do not autofill education dates until confirmed.
+
 Email and phone remain handled by browser autofill. The script never writes these fields.
 
-Next, publish when authorized, then verify the updated fields on Android. Version 0.3.0 is committed locally pending publication. After publication, check updates on Android and review a live form without submitting.
+Next, clarify the institution and credential awarded in 2009, then agree on education form mappings. Salary changes passed all 64 Firefox fixture checks. Version 0.3.0 is committed locally pending publication. After publication, check updates on Android and review a live form without submitting.
