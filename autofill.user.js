@@ -64,6 +64,7 @@
       .replace(/^(please )?(provide|share|enter|leave|paste) /, '')
       .replace(/^(a )?(link|url) to /, '').replace(/^your /, '')
       .replace(/ if (you have one|available)$/, '');
+    if (/^(personal )?website( url| link)?$/.test(label)) return 'github';
     if (/^(link|url) to (your )?project$/.test(text)) return 'project';
     const match = /^(linkedin|github)( profile)?( link| url)?$/.exec(label);
     if (match) return match[1];
@@ -94,7 +95,7 @@
     if (keys.size) {
       const [key] = keys;
       // A generic ID or example placeholder must never override a mixed question.
-      if (signals.some(text => /\b(portfolio|repository|repo|handle|username|website)\b/.test(text))) return null;
+      if (signals.some(text => /\b(portfolio|repository|repo|handle|username)\b/.test(text))) return null;
       if (keys.size !== 1 || prompts.some(text => linkKey(text) !== key)) return null;
       return key;
     }
