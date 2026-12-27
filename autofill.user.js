@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name Job application autofill
 // @namespace williamseipp.job-application-autofill
-// @version 0.6.0
+// @version 0.6.1
 // @description Fill agreed application answers, use private demographic preferences, and reuse a saved résumé PDF.
 // @downloadURL https://raw.githubusercontent.com/williamseipp/job-application-autofill/main/autofill.user.js
 // @match *://*/*
@@ -67,20 +67,21 @@
       .replace(/ if (you have one|available)$/, '');
     if (/^(personal )?website( url| link)?$/.test(label)) return 'project';
     if (/^(link|url) to (your )?project$/.test(text)) return 'project';
-    const match = /^(linkedin|github)( profile)?( link| url)?$/.exec(label);
-    if (match) return match[1];
+    if (/\blinkedin\b/.test(label) && !/\b(company|employer|reference|referee|manager|username|handle)\b/.test(label)) return 'linkedin';
+    if (/\bgithub\b/.test(label) && !/\b(company|employer|reference|referee|manager|username|handle|repository|repo)\b/.test(label)) return 'github';
     return /^project (link|url)$/.test(label) ? 'project' : null;
   }
 
   function classify(input) {
     // Never guess when a field mentions somebody else or a different kind of name.
     const labels = [...input.labels || []].map(label => label.textContent);
-    // Gem renders the caption outside the input wrapper without a label association.
-    if (location.hostname === 'jobs.gem.com' && !labels.length) {
+    // Some forms render the caption outside the input's label association.
+    if (!labels.length) {
       for (let node = input.parentElement; node && node !== document.body; node = node.parentElement) {
         if (node.querySelectorAll('input,select,textarea').length !== 1) break;
-        if (node.innerText.trim()) {
-          labels.push(node.innerText);
+        const text = node.innerText.trim();
+        if (text && text.length <= 200) {
+          labels.push(text);
           break;
         }
       }
