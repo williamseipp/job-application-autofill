@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name Job application autofill
 // @namespace williamseipp.job-application-autofill
-// @version 0.5.0
+// @version 0.6.0
 // @description Fill agreed application answers, use private demographic preferences, and reuse a saved résumé PDF.
 // @downloadURL https://raw.githubusercontent.com/williamseipp/job-application-autofill/main/autofill.user.js
-// @match https://*.greenhouse.io/*
+// @match *://*/*
 // @match https://apply.workable.com/*
 // @match https://jobs.ashbyhq.com/*
 // @match https://jobs.lever.co/*
@@ -25,6 +25,7 @@
   'use strict';
 
   const profile = { first: 'William', last: 'Seipp', full: 'William Seipp' };
+  const knownApplicationHost = /(^|\.)greenhouse\.io$|^apply\.workable\.com$|^jobs\.ashbyhq\.com$|^jobs\.lever\.co$|(^|\.)myworkdayjobs\.com$|(^|\.)smartrecruiters\.com$|(^|\.)icims\.com$|(^|\.)pinpointhq\.com$|^www\.tek4real\.com$|^rezifi\.com$|^jobs\.gem\.com$/i.test(location.hostname);
   const linkNames = { linkedin: 'LinkedIn profile', github: 'GitHub profile', project: 'Project' };
   const links = { linkedin: 'https://www.linkedin.com/in/william-seipp-8250b196/',
     github: 'https://github.com/williamseipp', project: 'https://latticeplatform.io/',
@@ -122,11 +123,15 @@
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    fillAuthorization();
-    fillSalary();
-    try { agreedFields?.fill(); } catch { /* An unfamiliar widget stays manual. */ }
+    if (knownApplicationHost) {
+      fillAuthorization();
+      fillSalary();
+      try { agreedFields?.fill(); } catch { /* An unfamiliar widget stays manual. */ }
+    }
     // Upload support is optional and must never interrupt ordinary field filling.
-    try { resumeUpload?.fill(); } catch { /* Leave the upload manual. */ }
+    if (knownApplicationHost) {
+      try { resumeUpload?.fill(); } catch { /* Leave the upload manual. */ }
+    }
   }
 
   function questionTexts(element) {
@@ -206,9 +211,9 @@
   let resumeUpload = null;
   let agreedFields = null;
   fill();
-  try { agreedFields = setupAgreedFields(); agreedFields.fill(); }
+  if (knownApplicationHost) try { agreedFields = setupAgreedFields(); agreedFields.fill(); }
   catch { /* Additional field support is isolated from the original filler. */ }
-  try { resumeUpload = setupResumeUpload(); resumeUpload.fill(); }
+  if (knownApplicationHost) try { resumeUpload = setupResumeUpload(); resumeUpload.fill(); }
   catch { /* Missing APIs or damaged storage must not stop other fields. */ }
 
   function setupAgreedFields() {
